@@ -321,6 +321,19 @@ def make_app(engine: Engine) -> Flask:
     def api_input_recorder_state():
         return jsonify(engine.input_recorder_state())
 
+    @app.get("/api/companion/activity")
+    def api_companion_activity():
+        after = request.args.get("after", type=int)
+        return jsonify(engine.input_recorder.companion_activity(after))
+
+    @app.get("/api/companion/key-activity")
+    def api_companion_key_activity():
+        after = request.args.get("after", type=int)
+        return jsonify(engine.input_recorder.companion_activity(
+            after, physical_keys=True, detailed_inputs=request.args.get("buttons") == "1",
+            include_words=request.args.get("words") == "1",
+        ))
+
     @app.post("/api/debug/input-recorder")
     def api_set_input_recorder():
         body = request.get_json(silent=True) or {}

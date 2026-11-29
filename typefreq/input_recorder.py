@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from threading import Lock
+from threading import Condition
 from typing import Any
+
+from .companion_activity import Gesture, gestures
 
 
 class InputRecorder:
@@ -19,7 +21,7 @@ class InputRecorder:
         self._enabled = False
         self._entries: deque[dict[str, Any]] = deque(maxlen=self.limit)
         self._seq = 0
-        self._lock = Lock()
+        self._lock = Condition()
 
     @property
     def enabled(self) -> bool:
@@ -29,6 +31,7 @@ class InputRecorder:
     def set_enabled(self, value: bool) -> None:
         with self._lock:
             self._enabled = bool(value)
+            self._lock.notify_all()
 
     def record(self, source: str, action: str, data: dict[str, Any] | None = None) -> None:
         with self._lock:
@@ -44,6 +47,38 @@ class InputRecorder:
                     "data": _json_safe(data or {}),
                 }
             )
+            self._lock.notify_all()
+
+    def companion_activity(self, after: int | None, timeout: float = 10.0, *,
+                           physical_keys=False, detailed_inputs=False, include_words=False) -> dict:
+        """Tail the existing ring. A new viewer starts at the current cursor."""
+        with self._lock:
+            if after == self._seq:
+                enabled = self._enabled
+                self._lock.wait_for(
+                    lambda: self._seq != after or self._enabled != enabled, timeout
+                )
+            cursor, enabled = self._seq, self._enabled
+            recent = []
+            if enabled and after is not None and after < cursor:
+                for entry in reversed(self._entries):
+                    if entry["seq"] <= after:
+                        break
+                    recent.append(entry)
+        include_words = include_words and physical_keys and detailed_inputs
+        batch = gestures(reversed(recent), physical_keys=physical_keys, detailed_inputs=detailed_inputs,
+                         include_words=include_words)
+        if physical_keys:
+            if recent and recent[-1]["seq"] > after + 1:
+                batch.insert(0, Gesture(recent[-1]["ts"], "reset"))
+        else:
+            batch = [g[:5] for g in batch]  # original anonymous wire format
+        payload = {"enabled": enabled, "max_seq": cursor, "gestures": batch}
+        if detailed_inputs:
+            payload["button_events"] = True
+        if include_words:
+            payload["word_events"] = True
+        return payload
 
     def clear(self) -> None:
         with self._lock:

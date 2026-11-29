@@ -92,6 +92,99 @@ If the public page cannot connect, it will show the install and troubleshooting 
 http://127.0.0.1:8788
 ```
 
+### Desktop cat
+
+Open **Typefreq Cat** from the Linux applications menu. The calico uses the
+recorded physical key to strike a US QWERTY keyboard. Left-side keys use the
+left paw on screen, and right-side keys, Space, arrows, and the number pad use
+the right paw. A single key shows its name above the paw. When presses
+overlap, the full combination appears below the keyboard, including keys
+played by the same paw and combinations such as Ctrl + right click.
+Held keys stay highlighted. The mouse has two separate buttons. A left
+click lights its left half gold, and a right click lights its right half
+green. The paw lands on the corresponding button. Holding both lights
+both halves. The cat also gestures in the scroll direction.
+For live animation, turn on
+recording under **Input debug log** in the dashboard. The cat rests while recording is off.
+The little monitor beside the keyboard displays the tracker's current word
+as you type and backspace. A word boundary, an idle timeout, or a secure-input
+reset clears the display. Right-click the cat and toggle **Show word screen** to hide or show it.
+
+![Desktop cat typing “hello” on its miniature screen](docs/desktop-cat-word-screen.png)
+
+Drag it to another spot or right-click it to see its status and close it.
+The keyboard and mouse animation was inspired by [Clack-Clack](https://github.com/Chingyim/Clack-Clack).
+
+To use personal artwork, place a square transparent PNG at
+`~/.local/share/typefreq-cat/skin.png` and reopen the cat. Typefreq honors
+`XDG_DATA_HOME` when set. The four equal quadrants contain the open-eyed
+portrait, the matching blink portrait, one downward-pointing foreleg with
+a paw, and a curled tail, in reading order. The same skin works for live
+input and replay. Pass `--skin /path/to/sheet.png` to try a particular sheet.
+
+For a second look, place a comic sprite sheet named `comic.png` beside
+`skin.png`. Right-click the cat and open **Cat style** to choose **Portrait**
+or **Comic**. The change takes effect immediately and carries over to the
+next launch.
+
+Each personal skin can use an expression sheet in the same directory:
+`comic.expressions.png` for Comic or `skin.expressions.png` for Portrait.
+It contains six transparent heads in three columns.
+The top row is focused, surprised, and curious. The bottom row is side-eye,
+wink, and yawn. Typefreq aligns each drawing to the skin's existing head.
+Typing, shortcuts, and mouse input trigger reactions. During idle time the
+cat occasionally winks, glances to the side, and yawns. Use **Preview face**
+in the proportions editor to see each expression.
+
+The installed personal skins use `skin.motion.png` and `comic.motion.png`
+for intermediate eye, mouth, and blink drawings. Typing reactions settle
+quickly, and yawns take longer to open and close. Live input, replay, and the
+face preview use the same timing. Each expression animates the features
+inside the resting head, preserving its ear tips, cheek outline, and chin.
+New motion sheets register the eye sockets, nose, and upper lip to the
+resting face. The pupils can look sideways, the lids can close, and the
+lower jaw can open around those anchors. The last column contains the
+registered full expressions used by the editor and desktop viewer.
+Skins with only the expression sheet use
+an eased dissolve. To rebuild a motion sheet, run
+`scripts/bake-face-motion.py SKIN.png LANDMARKS.json` with Python, PyQt6,
+Pillow, NumPy, and OpenCV available in the artwork build environment. Use
+`--ink-whiskers` for the four separate ink whiskers in the personal Comic sheet.
+
+Right-click a personal cat and choose **Adjust proportions…**. Drag the
+**Head size** and **Body size** sliders or enter exact percentages. Use
+**Preview pose** to check how the paws land while typing or clicking.
+The head scales around its neck joint. The body setting controls the
+shoulders, chest and paw attachment points. A larger head can cover more chest.
+**Head–body spacing** moves the head vertically in logical pixels. Positive
+values lift it, negative values lower it, and zero uses the artwork's neck joint.
+**Save** applies the values to this sheet for live input and future replays.
+**Copy values** copies both percentages and `head_spacing_px` as JSON.
+**Cancel** discards the draft. **Reset to defaults** previews both sizes at
+100% and spacing at zero.
+
+For artwork with a distinctive jawline, an optional sibling file such as
+`comic.neck.json` can trace it. Its `seam` is a list of `[x, y]` points
+from the left shoulder, along the underside of the chin, to the right
+shoulder. Coordinates run from 0 to 1 across the trimmed portrait. An
+optional `outline` color suits inked art. Other sheets use a soft curved seam.
+
+From the Typefreq installation directory, you can also follow live input,
+replay the current in-memory buffer, or play an exported JSON file offline:
+
+```bash
+./venv/bin/python -m typefreq.companion
+./venv/bin/python -m typefreq.companion --recent
+./venv/bin/python -m typefreq.companion --replay ~/Downloads/typefreq-input-debug.json --speed 2
+```
+
+Replay starts at the first gesture and preserves the recorded pauses. Right-click
+the cat and choose **Replay from start** to watch it again. The labels identify
+physical keys, including during IME input. Mouse
+position changes follow the coordinates attached to clicks and scrolls in the
+recording. Use `--port` for a service on another local port. The viewer needs
+PyQt6 (`python3-pyqt6` on Ubuntu) and a graphical desktop.
+
 ## Service Commands
 
 ```bash

@@ -28,7 +28,11 @@ const filter = (src) => {
 
 await cp(join(root, 'typefreq'), join(packageRoot, 'typefreq'), { recursive: true, filter });
 await cp(join(root, 'systemd'), join(packageRoot, 'systemd'), { recursive: true, filter });
-for (const file of ['install.sh', 'requirements.txt', 'smoke_test.py', 'README.md']) {
+await mkdir(join(packageRoot, 'docs'), { recursive: true });
+await copyFile(join(root, 'docs', 'desktop-cat-word-screen.png'), join(packageRoot, 'docs', 'desktop-cat-word-screen.png'));
+await mkdir(join(packageRoot, 'scripts'), { recursive: true });
+await copyFile(join(root, 'scripts', 'bake-face-motion.py'), join(packageRoot, 'scripts', 'bake-face-motion.py'));
+for (const file of ['install.sh', 'requirements.txt', 'smoke_test.py', 'test_companion.py', 'README.md']) {
   if (existsSync(join(root, file))) {
     await cp(join(root, file), join(packageRoot, file), { filter });
   }

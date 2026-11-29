@@ -18,6 +18,7 @@ APT_PACKAGES=(
   python3-venv
   python3-dev
   python3-tk
+  python3-pyqt6
   build-essential
   xdotool
   libnotify-bin
@@ -136,6 +137,26 @@ fi
 say "Installing dependencies"
 "$VENV/bin/pip" install --upgrade pip >/dev/null
 "$VENV/bin/pip" install -r "$DIR/requirements.txt"
+
+# The cat is launched on demand from the desktop's applications menu.
+DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+mkdir -p "$DESKTOP_DIR"
+cat > "$DESKTOP_DIR/typefreq-cat.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Typefreq Cat
+Comment=A desktop cat that follows your recorded typing and mouse activity
+Path=$DIR
+Exec=env ./venv/bin/python -m typefreq.companion --port $TYPEFREQ_PORT
+Icon=input-keyboard
+Categories=Utility;
+Terminal=false
+Actions=ReplayRecent;
+
+[Desktop Action ReplayRecent]
+Name=Replay recent activity
+Exec=env ./venv/bin/python -m typefreq.companion --port $TYPEFREQ_PORT --recent
+EOF
 
 # 3. Render and install the systemd user unit.
 UNIT_DIR="$HOME/.config/systemd/user"
