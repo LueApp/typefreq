@@ -100,15 +100,20 @@ left paw on screen, and right-side keys, Space, arrows, and the number pad use
 the right paw. A single key shows its name above the paw. When presses
 overlap, the full combination appears below the keyboard, including keys
 played by the same paw and combinations such as Ctrl + right click.
-Held keys stay highlighted. The mouse has two separate buttons. A left
+Held keys stay highlighted. Each released keycap and its floating name
+finish their own fade as you type the next letter. Pressing the same key
+again refreshes its label in place. The mouse has two separate buttons. A left
 click lights its left half gold, and a right click lights its right half
 green. The paw lands on the corresponding button. Holding both lights
 both halves. The cat also gestures in the scroll direction.
 For live animation, turn on
 recording under **Input debug log** in the dashboard. The cat rests while recording is off.
 The little monitor beside the keyboard displays the tracker's current word
-as you type and backspace. A word boundary, an idle timeout, or a secure-input
-reset clears the display. Right-click the cat and toggle **Show word screen** to hide or show it.
+as you type and backspace. After a space or punctuation, the word stays
+readable for a moment and fades. As the next word starts, the previous one
+appears as a dim second line until its fade finishes.
+Deleting the word or entering a secure-input context clears it immediately.
+Right-click the cat and toggle **Show word screen** to hide or show it.
 
 ![Desktop cat typing “hello” on its miniature screen](docs/desktop-cat-word-screen.png)
 
@@ -156,12 +161,20 @@ Right-click a personal cat and choose **Adjust proportions…**. Drag the
 **Preview pose** to check how the paws land while typing or clicking.
 The head scales around its neck joint. The body setting controls the
 shoulders, chest and paw attachment points. A larger head can cover more chest.
+**Head width / height** adjusts the shape around the same joint. Above 100% the
+head gets wider and shorter. Below 100% it gets narrower and taller.
 **Head–body spacing** moves the head vertically in logical pixels. Positive
 values lift it, negative values lower it, and zero uses the artwork's neck joint.
 **Save** applies the values to this sheet for live input and future replays.
-**Copy values** copies both percentages and `head_spacing_px` as JSON.
-**Cancel** discards the draft. **Reset to defaults** previews both sizes at
-100% and spacing at zero.
+**Copy values** copies the size and shape percentages and `head_spacing_px` as JSON.
+**Cancel** discards the draft. **Reset to defaults** previews the original fit for
+the selected skin.
+
+A fresh install opens the bundled golden Comic cat with its word screen visible.
+Its head size is 114%, body size is 110%, head width / height is 115%, and
+head–body spacing is −2 px. The release includes its six expressions and blink.
+Your own `comic.png` in the personal artwork directory takes precedence over
+the bundled drawing. Saved proportions continue to apply to their own sheet.
 
 For artwork with a distinctive jawline, an optional sibling file such as
 `comic.neck.json` can trace it. Its `seam` is a list of `[x, y]` points

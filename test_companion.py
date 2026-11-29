@@ -73,14 +73,15 @@ class CompanionTests(unittest.TestCase):
         recorder.set_enabled(True)
         for action in ("key_down", "key_down", "key_hold", "key_up"):
             recorder.record("keyboard", action, {"key": "KEY_ENTER", "buffer": "private"})
-        response = recorder.companion_activity(0, physical_keys=True, detailed_inputs=True, include_words=True)
+        response = recorder.companion_activity(0, physical_keys=True, detailed_inputs=True, include_words=True,
+                                               word_ends=True)
         batch = response["gestures"]
         self.assertEqual([g.kind for g in batch], ["reset", "tap", "hold", "release"])
         self.assertEqual(batch[1:], replay_data(recorder.export_payload()))
         client = RecorderClient(8788)
         client.get = Mock(return_value=response)
         self.assertEqual(client.read(0), (True, 4, batch))
-        client.get.assert_called_once_with("/api/companion/key-activity?buttons=1&words=1&after=0")
+        client.get.assert_called_once_with("/api/companion/key-activity?buttons=1&words=2&after=0")
 
     def test_word_screen_follows_edits_and_clears_without_reading_raw_keys(self):
         recorder = InputRecorder()
@@ -92,7 +93,7 @@ class CompanionTests(unittest.TestCase):
             ("tracker", "backspace", {"buffer": "C"}),
             ("tracker", "backspace_repeated", {"buffer": ""}),
             ("tracker", "char_buffered", {"buffer": "Cat"}),
-            ("tracker", "boundary", {}),
+            ("tracker", "boundary", {"key": "KEY_SPACE"}),
             ("tracker", "ime_drop", {}),
             ("tracker", "secure_context_drop", {"buffer": "ignored"}),
         ]:
@@ -100,9 +101,12 @@ class CompanionTests(unittest.TestCase):
         opts = {"physical_keys": True, "detailed_inputs": True}
         plain = recorder.companion_activity(0, **opts)
         self.assertFalse(any(g.kind == "word" for g in plain["gestures"]))
-        full = recorder.companion_activity(0, **opts, include_words=True)
+        old = recorder.companion_activity(0, **opts, include_words=True)
+        self.assertNotIn("word_end", [g.kind for g in old["gestures"]])
+        full = recorder.companion_activity(0, **opts, include_words=True, word_ends=True)
         batch = full["gestures"]
-        self.assertEqual([g.text for g in batch if isinstance(g, WordUpdate)], ["C", "Ca", "C", "", "Cat", "", ""])
+        self.assertEqual([g.text for g in batch if isinstance(g, WordUpdate)], ["C", "Ca", "C", "", "Cat", ""])
+        self.assertEqual([g.kind for g in batch[-3:]], ["word_end", "word", "reset"])
         self.assertEqual(batch[-1].kind, "reset")
         self.assertEqual(replay_data(recorder.export_payload()), batch)
         client = RecorderClient(8788)
@@ -131,10 +135,107 @@ class CompanionTests(unittest.TestCase):
         blank = display(1)
         pose.react(WordUpdate(1, "word", "Hello"), 1)
         self.assertNotEqual(display(1.1), blank)
-        self.assertEqual(display(3.1), blank)
+        self.assertNotEqual(display(3.8), blank)
+        self.assertNotEqual(display(3.8), display(3.3))
+        self.assertEqual(display(4.8), blank)
         pose.react(WordUpdate(4, "word", "Hello"), 4)
         pose.react(Gesture(4.1, "reset"), 4.1)
         self.assertEqual(display(4.1), blank)
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_released_keys_and_chords_fade_without_holding_the_paws(self):
+        from typefreq.companion_art import CatPose
+        pose = CatPose()
+        pose.react(Gesture(0, "tap", key="KEY_A"), 0)
+        pose.react(Gesture(.1, "tap", key="KEY_S"), .1)
+        pose.release_all(.2)
+        chord = ("KEY_A", "KEY_S")
+        self.assertEqual(pose.chord_badge(.55), (chord, 1))
+        self.assertEqual(pose.keyboard_frame(.55), ({}, [None, None]))
+        self.assertEqual(pose.held_inputs(), ())
+        self.assertEqual(pose.chord(.55), ())
+        for t in (.8, 1.3):
+            codes, alpha = pose.chord_badge(t)
+            self.assertEqual(codes, chord)
+            self.assertTrue(0 < alpha < 1)
+            self.assertEqual(pose.contacts["KEY_A"].key_opacity(t), alpha)
+        pose.react(Gesture(1.32, "tap", key="KEY_A"), 1.32)
+        self.assertEqual(pose.contacts["KEY_A"].key_opacity(1.32), 1)
+        self.assertEqual(pose.chord_badge(1.32)[0], ())
+        pose.keyboard_frame(2)
+        self.assertNotIn("KEY_S", pose.contacts)
+        pose.reset_inputs()
+        self.assertFalse(pose.contacts)
+        self.assertEqual(pose.chord_badge(2)[0], ())
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_new_keystrokes_keep_earlier_labels_visible_until_their_own_expiry(self):
+        from PyQt6.QtCore import QRectF, Qt
+        from PyQt6.QtGui import QImage, QPainter
+        from PyQt6.QtWidgets import QApplication
+        from typefreq.companion_art import CatPose, HEIGHT, WIDTH, draw_cat
+
+        app = QApplication.instance() or QApplication(["typefreq-test", "-platform", "offscreen"])
+        self.assertIsNotNone(app)
+        pose = CatPose()
+
+        class Painter(QPainter):
+            def drawText(self, rect, flags, text):
+                if self.font().pixelSize() == 10 and self.font().bold():
+                    self.badges[text] = QRectF(rect), self.opacity()
+                return super().drawText(rect, flags, text)
+
+        def labels(t):
+            image = QImage(WIDTH, HEIGHT, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(Qt.GlobalColor.transparent)
+            painter = Painter(image)
+            painter.badges = {}
+            draw_cat(painter, pose, t)
+            painter.end()
+            return painter.badges
+
+        pose.react(Gesture(0, "tap", key="KEY_A"), 0)
+        original = labels(.01)["A"]
+        pose.react(Gesture(.08, "release", key="KEY_A"), .08)
+        pose.react(Gesture(.19, "tap", key="KEY_S"), .19)
+        seq = labels(.20)
+        self.assertEqual(set(seq), {"A", "S"})
+        self.assertEqual(seq["A"], original)
+        self.assertFalse(seq["A"][0].intersects(seq["S"][0]))
+        pose.react(Gesture(.22, "tap", key="KEY_D"), .22)
+        chord = labels(.24)
+        self.assertEqual(set(chord), {"A", "S", "D", "S + D"})
+        self.assertEqual(chord["S"], seq["S"])
+        self.assertTrue(all(not chord["D"][0].intersects(seq[k][0]) for k in seq))
+        pose.release_all(.30)
+        fading = labels(1.05)
+        self.assertLess(fading["A"][1], fading["S"][1])
+        pose.react(Gesture(1.1, "tap", key="KEY_A"), 1.1)
+        self.assertEqual(labels(1.11)["A"], original)
+        self.assertEqual(set(labels(2)), {"A"})
+        pose.reset_inputs()
+        self.assertEqual(labels(2.01), {})
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_completed_word_lingers_beside_new_input_and_clears_on_reset(self):
+        from typefreq.companion_art import CatPose
+        pose = CatPose()
+        pose.react(WordUpdate(0, "word", "hello"), 0)
+        pose.react(Gesture(.2, "word_end"), .2)
+        self.assertEqual(pose.word_frame(1)[:2], ("hello", 1))
+        pose.react(WordUpdate(1, "word", "w"), 1)
+        current, alpha, old, old_alpha = pose.word_frame(2)
+        self.assertEqual((current, alpha, old), ("w", 1, "hello"))
+        self.assertTrue(0 < old_alpha < 1)
+        pose.react(Gesture(2.1, "word_end"), 2.1)
+        pose.react(Gesture(2.2, "word_end"), 2.2)
+        self.assertEqual(pose.word_frame(2.2)[0], "w")
+        pose.react(WordUpdate(2.3, "word", ""), 2.3)
+        self.assertEqual(pose.word_frame(2.3), ("", 0, "", 0))
+        pose.react(WordUpdate(3, "word", "hello"), 3)
+        pose.react(Gesture(3.1, "word_end"), 3.1)
+        pose.react(Gesture(3.2, "reset"), 3.2)
+        self.assertEqual(pose.word_frame(3.2), ("", 0, "", 0))
 
     def test_mouse_edges_and_mid_shortcut_recording(self):
         recorder = InputRecorder()
@@ -250,6 +351,36 @@ class CompanionTests(unittest.TestCase):
         self.assertEqual(replay_data({"entries": []}), [])
         with self.assertRaises(ValueError):
             replay_data({"words": []})
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_foreleg_bends_to_contact_without_folding_the_sprite(self):
+        from PyQt6.QtCore import QPointF
+        from typefreq.companion_leg import Foreleg
+
+        for hand in (0, 1):
+            for toe in ((4, 8), (-18, 12), (7, 31), (-75, 66), (90, 46)):
+                sections = Foreleg.place(hand, (0, 0), toe).sections
+                _, left, right = sections[-1]
+                self.assertEqual((left+right)*.5, QPointF(*toe))
+                for first, second in zip(sections, sections[1:]):
+                    quad = [first[1], first[2], second[2], second[1]]
+                    for i, corner in enumerate(quad):
+                        u = quad[(i+1)%4] - corner
+                        v = quad[(i+2)%4] - quad[(i+1)%4]
+                        self.assertGreater(u.x()*v.y() - u.y()*v.x(), 0)
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_paw_retargets_from_its_current_position(self):
+        from typefreq.companion_leg import PawReach
+        paw = PawReach()
+        rest, first, second = (72, 114), (18, 135), (96, 120)
+        self.assertEqual(paw.follow("rest", rest, 0, 0), rest)
+        self.assertEqual(paw.follow("A", first, 1, 1), rest)
+        moving = paw.follow("A", first, 1, 1.025)
+        self.assertLess(first[0], moving[0])
+        self.assertLess(moving[0], rest[0])
+        self.assertEqual(paw.follow("T", second, 1.025, 1.025), moving)
+        self.assertEqual(paw.follow("T", second, 1.025, 1.15), second)
 
     @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
     def test_soft_neck_keeps_original_fur_under_the_head_feather(self):
@@ -566,6 +697,31 @@ class CompanionTests(unittest.TestCase):
         self.assertGreater(badge_width, 40)
 
     @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
+    def test_bundled_comic_loads_its_preset_and_honors_saved_edits(self):
+        from PyQt6.QtCore import QSettings
+        from PyQt6.QtWidgets import QApplication
+        from typefreq.companion_skin import BUNDLED_COMIC, COMIC_PRESET, CatSkin
+        from typefreq.companion_window import CatWindow
+
+        app = QApplication.instance() or QApplication(["typefreq-test", "-platform", "offscreen"])
+        self.assertIsNotNone(app)
+        skin = CatSkin.load(BUNDLED_COMIC)
+        self.assertTrue(skin.layers.motion_has_targets)
+        self.assertEqual(len(skin.layers.expressions), 6)
+        with TemporaryDirectory() as tmp:
+            settings = QSettings(str(Path(tmp) / "cat.ini"), QSettings.Format.IniFormat)
+            with patch("typefreq.companion_window.QSettings", return_value=settings):
+                window = CatWindow([], 1, styles={"Comic": skin})
+                self.assertEqual(window.style_name, COMIC_PRESET["style"])
+                self.assertEqual(window.show_word_screen, COMIC_PRESET["show_word_screen"])
+                self.assertEqual(window.percentages, (COMIC_PRESET["head_percent"], COMIC_PRESET["body_percent"]))
+                self.assertEqual(window.head_aspect_percent, COMIC_PRESET["head_aspect_percent"])
+                self.assertEqual(window.head_spacing_px, COMIC_PRESET["head_spacing_px"])
+                settings.setValue(window.proportions_group + "/head", 91)
+                window.load_style("Comic", skin)
+                self.assertEqual(window.percentages[0], 91)
+
+    @unittest.skipUnless(find_spec("PyQt6"), "desktop viewer needs PyQt6")
     def test_proportions_adjust_separately_and_persist_only_on_save(self):
         from PyQt6.QtCore import QSettings, Qt
         from PyQt6.QtGui import QColor, QImage, QPainter, QPixmap
@@ -636,10 +792,42 @@ class CompanionTests(unittest.TestCase):
                 self.assertEqual(reopened.head_spacing_px, 7)
                 self.assertIs(CatWindow([], 1, other).skin, other)
 
+                def widen(editor):
+                    self.assertEqual(editor.aspect.value(), 100)
+                    editor.aspect.setValue(121)
+                    return QDialog.DialogCode.Accepted
+
+                with patch.object(ProportionsEditor, "exec", widen):
+                    window.edit_proportions()
+                wider = render(window.skin)
+
+                def face_size(image):
+                    # Count the red marker at half coverage, including antialiased edges.
+                    def is_red(x, y):
+                        color = image.pixelColor(x, y)
+                        return (color.alpha() >= 128 and color.red() == 255
+                                and color.green() == color.blue() == 0)
+                    points = [(x, y) for y in range(image.height()) for x in range(image.width())
+                              if is_red(x, y)]
+                    xs, ys = zip(*points)
+                    return max(xs)-min(xs)+1, max(ys)-min(ys)+1
+
+                old_width, old_height = face_size(im)
+                width, height = face_size(wider)
+                self.assertGreater(width, old_width)
+                self.assertLess(height, old_height)
+                self.assertAlmostEqual(width, 40*1.35*1.23*1.1, delta=1)
+                self.assertAlmostEqual(height, 18*1.35*1.23/1.1, delta=1)
+                self.assertEqual(im.copy(0, 126, 200, 44), wider.copy(0, 126, 200, 44))
+                self.assertEqual(CatWindow([], 1, skin).head_aspect_percent, 121)
+                self.assertEqual(CatWindow([], 1, other).head_aspect_percent, 100)
+
                 def cancel(editor):
+                    self.assertEqual(editor.aspect.value(), 121)
                     editor.reset()
                     self.assertEqual(editor.percentages, (100, 100))
                     self.assertEqual(editor.spacing.value(), 0)
+                    self.assertEqual(editor.aspect.value(), 100)
                     self.assertIs(editor.preview.skin, skin)
                     return QDialog.DialogCode.Rejected
 
@@ -647,4 +835,5 @@ class CompanionTests(unittest.TestCase):
                     window.edit_proportions()
                 self.assertEqual(window.percentages, (135, 85))
                 self.assertEqual(window.head_spacing_px, 7)
+                self.assertEqual(window.head_aspect_percent, 121)
                 self.assertEqual(CatWindow([], 1, skin).percentages, (135, 85))

@@ -35,10 +35,10 @@ class RecorderClient:
 
     def read(self, after):
         if not self.legacy:
-            query = "?buttons=1&words=1" + ("" if after is None else f"&after={after}")
+            query = "?buttons=1&words=2" + ("" if after is None else f"&after={after}")
             try:
                 data = self.get("/api/companion/key-activity" + query)
-                if data.get("button_events") and data.get("word_events"):
+                if data.get("button_events") and data.get("word_events") and data.get("word_end_events"):
                     batch = [WordUpdate(*g) if g[1] == "word" else Gesture(*g) for g in data["gestures"]]
                     if after is not None and after > data["max_seq"]:
                         batch.insert(0, Gesture(time.time(), "reset"))
@@ -58,7 +58,7 @@ class RecorderClient:
             return state["enabled"], cursor, [Gesture(time.time(), "reset")]
         snap = self.get("/api/debug/input-recorder/export")
         entries = snap["entries"]
-        batch = gestures((e for e in entries if e["seq"] > after), include_words=True) if snap["enabled"] else []
+        batch = gestures((e for e in entries if e["seq"] > after), include_words=True, word_ends=True) if snap["enabled"] else []
         if entries and entries[0]["seq"] > after + 1:
             batch.insert(0, Gesture(entries[0]["ts"], "reset"))
         return snap["enabled"], snap["max_seq"], batch
@@ -87,8 +87,8 @@ def follow(client, deliver, stop):
 def replay_data(payload):
     if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
         raise ValueError("expected a Typefreq input recorder export with an entries list")
-    events = gestures(payload["entries"], include_words=True)
-    first = next((i for i, g in enumerate(events) if g.kind not in ("reset", "release", "mouse_up")
+    events = gestures(payload["entries"], include_words=True, word_ends=True)
+    first = next((i for i, g in enumerate(events) if g.kind not in ("reset", "release", "mouse_up", "word_end")
                   and not (isinstance(g, WordUpdate) and not g.text)), len(events))
     return events[first:]
 
@@ -123,7 +123,7 @@ def main(argv=None):
         os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
     try:
         from PyQt6.QtWidgets import QApplication
-        from .companion_skin import CatSkin
+        from .companion_skin import BUNDLED_COMIC, CatSkin
         from .companion_window import CatWindow
     except ImportError as exc:
         parser.exit(1, f"The desktop cat needs PyQt6 (Ubuntu: python3-pyqt6). {exc}\n")
@@ -131,7 +131,8 @@ def main(argv=None):
     app.setApplicationName("Typefreq Cat")
     data_home = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
     skin_dir = data_home / "typefreq-cat"
-    paths = {"Portrait": skin_dir / "skin.png", "Comic": skin_dir / "comic.png"}
+    comic = skin_dir / "comic.png"
+    paths = {"Portrait": skin_dir / "skin.png", "Comic": comic if comic.is_file() else BUNDLED_COMIC}
     if args.skin:
         paths = {"Custom": args.skin.expanduser()}
     styles = {}

@@ -331,7 +331,8 @@ def make_app(engine: Engine) -> Flask:
         after = request.args.get("after", type=int)
         return jsonify(engine.input_recorder.companion_activity(
             after, physical_keys=True, detailed_inputs=request.args.get("buttons") == "1",
-            include_words=request.args.get("words") == "1",
+            include_words=request.args.get("words") in ("1", "2"),
+            word_ends=request.args.get("words") == "2",
         ))
 
     @app.post("/api/debug/input-recorder")

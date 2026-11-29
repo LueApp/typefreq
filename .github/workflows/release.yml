@@ -1,0 +1,30 @@
+name: Publish desktop release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Build desktop archive
+        run: |
+          test "$TAG" = "v$(node -p 'require("./package.json").version')"
+          node scripts/package-download.mjs
+          cd public/downloads
+          sha256sum "typefreq-${TAG#v}.tar" > SHA256SUMS
+      - name: Publish archive and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --verify-tag --notes-from-tag --title "Typefreq ${TAG#v}" \
+            "public/downloads/typefreq-${TAG#v}.tar" public/downloads/SHA256SUMS

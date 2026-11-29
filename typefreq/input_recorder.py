@@ -50,7 +50,8 @@ class InputRecorder:
             self._lock.notify_all()
 
     def companion_activity(self, after: int | None, timeout: float = 10.0, *,
-                           physical_keys=False, detailed_inputs=False, include_words=False) -> dict:
+                           physical_keys=False, detailed_inputs=False, include_words=False,
+                           word_ends=False) -> dict:
         """Tail the existing ring. A new viewer starts at the current cursor."""
         with self._lock:
             if after == self._seq:
@@ -67,7 +68,7 @@ class InputRecorder:
                     recent.append(entry)
         include_words = include_words and physical_keys and detailed_inputs
         batch = gestures(reversed(recent), physical_keys=physical_keys, detailed_inputs=detailed_inputs,
-                         include_words=include_words)
+                         include_words=include_words, word_ends=word_ends)
         if physical_keys:
             if recent and recent[-1]["seq"] > after + 1:
                 batch.insert(0, Gesture(recent[-1]["ts"], "reset"))
@@ -78,6 +79,8 @@ class InputRecorder:
             payload["button_events"] = True
         if include_words:
             payload["word_events"] = True
+            if word_ends:
+                payload["word_end_events"] = True
         return payload
 
     def clear(self) -> None:

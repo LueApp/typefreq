@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QApplication, QDialog, QMenu, QWidget
 
 from .companion_art import CatPose, HEIGHT, KEYBOARD_WIDTH, WIDTH, draw_cat
 from .companion_editor import ProportionsEditor
-from .companion_skin import BODY_RANGE, HEAD_RANGE, SPACING_RANGE, CatSkin
+from .companion_skin import BODY_RANGE, BUNDLED_COMIC, COMIC_PRESET, HEAD_ASPECT_RANGE, HEAD_RANGE, SPACING_RANGE, CatSkin
 
 # Allow a tilted, enlarged cheek to extend beyond the left edge of the keyboard.
 _SIDE_MARGIN = 8
@@ -27,13 +27,14 @@ class CatWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowTitle("Typefreq Cat")
-        self.show_word_screen = QSettings("Typefreq", "Cat").value("showWordScreen", True, type=bool)
+        self.show_word_screen = QSettings("Typefreq", "Cat").value("showWordScreen", COMIC_PRESET["show_word_screen"], type=bool)
         self.setFixedSize(WIDTH, HEIGHT)
         self.recording, self.speed = recording, speed
         self.styles = styles or {}
         name = "Custom"
         if self.styles:
-            preferred = QSettings("Typefreq", "Cat").value("style", "Portrait", type=str)
+            default_style = "Portrait" if "Portrait" in self.styles else COMIC_PRESET["style"]
+            preferred = QSettings("Typefreq", "Cat").value("style", default_style, type=str)
             name = preferred if preferred in self.styles else next(iter(self.styles))
             skin = self.styles[name]
         self.load_style(name, skin)
@@ -53,21 +54,25 @@ class CatWindow(QWidget):
         self.original_skin = skin
         self.percentages = (100, 100)
         self.head_spacing_px = 0
+        self.head_aspect_percent = 100
         if isinstance(skin, CatSkin):
             # Use the sheet's identity so live, replay and --skin agree.
             scope = quote(str(skin.source), safe="") if skin.source else name
+            if skin.source == BUNDLED_COMIC:
+                scope = "bundled-comic"
             self.proportions_group = f"proportions/{scope}"
             settings = QSettings("Typefreq", "Cat")
             values = []
-            for part, (low, high), default in (("head", HEAD_RANGE, 100), ("body", BODY_RANGE, 100),
-                                               ("head_spacing_px", SPACING_RANGE, 0)):
+            controls = (("head", HEAD_RANGE), ("body", BODY_RANGE), ("head_spacing_px", SPACING_RANGE),
+                        ("head_aspect_percent", HEAD_ASPECT_RANGE))
+            for (part, (low, high)), default in zip(controls, skin.default_proportions):
                 try:
                     value = int(settings.value(f"{self.proportions_group}/{part}", default))
                 except (TypeError, ValueError, OverflowError):
                     value = default
                 values.append(max(low, min(high, value)))
             self.percentages = tuple(values[:2])
-            self.head_spacing_px = values[2]
+            self.head_spacing_px, self.head_aspect_percent = values[2:]
             skin = skin.with_proportions(*values)
         self.apply_skin(skin)
 
@@ -84,14 +89,16 @@ class CatWindow(QWidget):
 
     def edit_proportions(self):
         editor = ProportionsEditor(self, self.style_name, self.original_skin, self.percentages,
-                                   self.head_spacing_px)
+                                   self.head_spacing_px, self.head_aspect_percent)
         if editor.exec() == QDialog.DialogCode.Accepted:
             self.percentages = editor.percentages
             self.head_spacing_px = editor.spacing.value()
+            self.head_aspect_percent = editor.aspect.value()
             settings = QSettings("Typefreq", "Cat")
             for part, value in zip(("head", "body"), self.percentages):
                 settings.setValue(f"{self.proportions_group}/{part}", value)
             settings.setValue(f"{self.proportions_group}/head_spacing_px", self.head_spacing_px)
+            settings.setValue(f"{self.proportions_group}/head_aspect_percent", self.head_aspect_percent)
             self.apply_skin(editor.preview.skin)
         editor.deleteLater()
 
@@ -140,7 +147,7 @@ class CatWindow(QWidget):
             self.set_status("Replay finished")
         if isinstance(self.skin, CatSkin):
             self.pose.face_frame(now, self.skin)
-        active = (now - max(self.pose.last_key_at, self.pose.mouse_at) < .55
+        active = (self.pose.fading(now) or now - max(self.pose.last_key_at, self.pose.mouse_at) < .55
                   or (self.pending and self.pending[0][0] - now < .09))
         delay = 16 if self.pose.face_motion.moving else (24 if active else 80)
         if self.timer.interval() != delay:

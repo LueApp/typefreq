@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox,
 from .companion_activity import Gesture
 from .companion_art import CatPose, HEIGHT, WIDTH, draw_cat
 from .companion_motion import FaceMotion
-from .companion_skin import BODY_RANGE, HEAD_RANGE, SPACING_RANGE
+from .companion_skin import BODY_RANGE, HEAD_ASPECT_RANGE, HEAD_RANGE, SPACING_RANGE
 
 
 class _Preview(QWidget):
@@ -23,7 +23,8 @@ class _Preview(QWidget):
         self.timer = QTimer(self)
         self.timer.setInterval(16)
         self.timer.timeout.connect(self.update)
-        self.headroom = skin.with_proportions(HEAD_RANGE[1], BODY_RANGE[1], SPACING_RANGE[1]).top_margin
+        self.headroom = skin.with_proportions(HEAD_RANGE[1], BODY_RANGE[1], SPACING_RANGE[1],
+                                              HEAD_ASPECT_RANGE[0]).top_margin
         self.setMinimumSize(380, 300)
 
     def set_pose(self, name):
@@ -58,7 +59,7 @@ class _Preview(QWidget):
 
 
 class ProportionsEditor(QDialog):
-    def __init__(self, parent, style_name, original, percentages, head_spacing_px=0):
+    def __init__(self, parent, style_name, original, percentages, head_spacing_px=0, head_aspect_percent=100):
         super().__init__(parent)
         self.setWindowTitle(f"{style_name} proportions")
         self.original = original
@@ -80,10 +81,13 @@ class ProportionsEditor(QDialog):
             faces.currentIndexChanged.connect(lambda: self.preview_face(faces.currentData()))
             form.addRow("Preview face", faces)
         self.head = self._control(form, "Head size", HEAD_RANGE, percentages[0])
+        self.aspect = self._control(form, "Head width / height", HEAD_ASPECT_RANGE, head_aspect_percent)
+        self.aspect.setToolTip("100% uses the original shape. Higher values make the head wider and shorter.")
         self.body = self._control(form, "Body size", BODY_RANGE, percentages[1])
         self.spacing = self._control(form, "Head–body spacing", SPACING_RANGE, head_spacing_px, " px")
         form.addRow("", QLabel("Positive raises the head. Negative lowers it."))
         self.head.valueChanged.connect(self.refresh)
+        self.aspect.valueChanged.connect(self.refresh)
         self.body.valueChanged.connect(self.refresh)
         self.spacing.valueChanged.connect(self.refresh)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save |
@@ -128,17 +132,21 @@ class ProportionsEditor(QDialog):
         self.preview.update()
 
     def refresh(self):
-        self.preview.skin = self.original.with_proportions(*self.percentages, self.spacing.value())
+        self.preview.skin = self.original.with_proportions(*self.percentages, self.spacing.value(),
+                                                           self.aspect.value())
         self.copy_button.setText("Copy values")
         self.preview.update()
 
     def copy_values(self):
         head, body = self.percentages
         QApplication.clipboard().setText(json.dumps({"head_percent": head, "body_percent": body,
-                                                      "head_spacing_px": self.spacing.value()}))
+                                                      "head_spacing_px": self.spacing.value(),
+                                                      "head_aspect_percent": self.aspect.value()}))
         self.copy_button.setText("Copied")
 
     def reset(self):
-        self.head.setValue(100)
-        self.body.setValue(100)
-        self.spacing.setValue(0)
+        head, body, spacing, aspect = self.original.default_proportions
+        self.head.setValue(head)
+        self.body.setValue(body)
+        self.spacing.setValue(spacing)
+        self.aspect.setValue(aspect)

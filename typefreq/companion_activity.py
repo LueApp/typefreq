@@ -27,6 +27,10 @@ class WordUpdate(NamedTuple):
 
 
 _WORD_EDITS = {"char_buffered", "backspace", "backspace_repeated"}
+_WORD_SEPARATORS = {
+    "KEY_SPACE", "KEY_ENTER", "KEY_KPENTER", "KEY_DOT", "KEY_COMMA", "KEY_SEMICOLON",
+    "KEY_SLASH", "KEY_LEFTBRACE", "KEY_RIGHTBRACE", "KEY_BACKSLASH", "KEY_GRAVE", "KEY_EQUAL",
+}
 _WORD_CLEARS = {
     "boundary", "idle_reset", "ime_drop", "completion_clear", "cancel_shortcut",
     "shortcut_backspace", "word_nav", "shortcut_flush", "unknown_key_flush",
@@ -34,7 +38,8 @@ _WORD_CLEARS = {
 }
 
 
-def gestures(entries, *, physical_keys=True, detailed_inputs=True, include_words=False) -> list[Gesture | WordUpdate]:
+def gestures(entries, *, physical_keys=True, detailed_inputs=True, include_words=False,
+             word_ends=False) -> list[Gesture | WordUpdate]:
     result = []
     first_key = True
     for entry in entries:
@@ -60,7 +65,10 @@ def gestures(entries, *, physical_keys=True, detailed_inputs=True, include_words
                     if not all(ch.isascii() and (ch.isalnum() or ch in "'-") for ch in word):
                         word = ""
                     result.append(WordUpdate(ts, "word", word))
-            elif action in _WORD_CLEARS:
+            elif (word_ends and action == "boundary" and isinstance(data.get("key"), str)
+                  and data["key"] in _WORD_SEPARATORS):
+                result.append(Gesture(ts, "word_end"))
+            elif action in _WORD_CLEARS or (word_ends and action in ("word_suppressed", "word_skipped_after_nav")):
                 result.append(WordUpdate(ts, "word", ""))
         elif source == "keyboard":
             if physical_keys:
