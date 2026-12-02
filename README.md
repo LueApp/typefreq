@@ -94,7 +94,10 @@ http://127.0.0.1:8788
 
 ### Desktop cat
 
-Open **Typefreq Cat** from the Linux applications menu. The calico uses the
+The installer starts **Typefreq Cat** in an active graphical session and enables it
+for future desktop logins. You can reopen it from the applications menu. To turn
+off login startup, run `systemctl --user disable --now typefreq-cat-live.service`.
+The calico uses the
 recorded physical key to strike a US QWERTY keyboard. Left-side keys use the
 left paw on screen, and right-side keys, Space, arrows, and the number pad use
 the right paw. A single key shows its name above the paw. When presses

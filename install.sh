@@ -138,7 +138,7 @@ say "Installing dependencies"
 "$VENV/bin/pip" install --upgrade pip >/dev/null
 "$VENV/bin/pip" install -r "$DIR/requirements.txt"
 
-# The cat is launched on demand from the desktop's applications menu.
+# The menu and desktop login share one live viewer. Replay is a separate window.
 DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$DESKTOP_DIR"
 cat > "$DESKTOP_DIR/typefreq-cat.desktop" <<EOF
@@ -147,7 +147,7 @@ Type=Application
 Name=Typefreq Cat
 Comment=A desktop cat that follows your recorded typing and mouse activity
 Path=$DIR
-Exec=env ./venv/bin/python -m typefreq.companion --port $TYPEFREQ_PORT
+Exec=systemctl --user start typefreq-cat-live.service
 Icon=input-keyboard
 Categories=Utility;
 Terminal=false
@@ -159,7 +159,7 @@ Exec=env ./venv/bin/python -m typefreq.companion --port $TYPEFREQ_PORT --recent
 EOF
 
 # 3. Render and install the systemd user unit.
-UNIT_DIR="$HOME/.config/systemd/user"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$UNIT_DIR"
 UNIT_FILE="$UNIT_DIR/typefreq.service"
 
@@ -171,12 +171,25 @@ sed \
   -e "s|__TYPEFREQ_ALLOWED_ORIGINS__|$(sed_replacement "$TYPEFREQ_ALLOWED_ORIGINS")|g" \
   "$DIR/systemd/typefreq.service" > "$UNIT_FILE"
 
+say "Installing the desktop cat login service"
+sed \
+  -e "s|__INSTALL_DIR__|$(sed_replacement "$DIR")|g" \
+  -e "s|__TYPEFREQ_PORT__|$(sed_replacement "$TYPEFREQ_PORT")|g" \
+  "$DIR/systemd/typefreq-cat-live.service" > "$UNIT_DIR/typefreq-cat-live.service"
+
 # 4. Enable and (re)start.
 say "Reloading systemd user units"
 systemctl --user daemon-reload
 
 say "Enabling autostart"
-systemctl --user enable typefreq.service >/dev/null
+systemctl --user enable typefreq.service typefreq-cat-live.service >/dev/null
+
+if systemctl --user is-active --quiet graphical-session.target; then
+  say "Starting Typefreq Cat in the current desktop session"
+  systemctl --user restart typefreq-cat-live.service
+else
+  say "Typefreq Cat will start at the next desktop login."
+fi
 
 if [[ "$WILL_START" -eq 1 ]]; then
   say "Starting Typefreq"

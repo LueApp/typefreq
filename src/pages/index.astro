@@ -193,7 +193,7 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
 
             <article class="setup-card">
               <h2 data-i18n="fastPathTitle">Fast path on Ubuntu</h2>
-              <p data-i18n="fastPathBody">The installer handles Python packages, the virtual environment, the user service, and autostart.</p>
+              <p data-i18n="fastPathBody">The installer sets up Typefreq and starts the desktop cat automatically when you sign in.</p>
               <pre><code id="install-command">bash typefreq-install-8788.sh</code></pre>
               <p class="small-note"><span data-i18n="fastPathNoteBefore">The configured installer downloads the package and installs the service on your selected port. You can also extract the source package and run </span><code id="manual-install-command">./install.sh 8788</code><span data-i18n="fastPathNoteAfter">.</span></p>
             </article>
@@ -340,7 +340,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           viewSource: 'View source',
           installedRetry: 'I installed it, retry',
           fastPathTitle: 'Fast path on Ubuntu',
-          fastPathBody: 'The installer handles Python packages, the virtual environment, the user service, and autostart.',
+          fastPathBody: 'The installer sets up Typefreq and starts the desktop cat automatically when you sign in.',
           fastPathNoteBefore: 'The configured installer downloads the package and installs the service on your selected port. You can also extract the source package and run ',
           fastPathNoteAfter: '.',
           installerDoesTitle: 'What the installer does',
@@ -481,7 +481,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           viewSource: '查看源码',
           installedRetry: '已安装，重试',
           fastPathTitle: 'Ubuntu 快速安装',
-          fastPathBody: '安装器会处理 Python 包、虚拟环境、用户服务和开机自启动。',
+          fastPathBody: '安装器会配置 Typefreq，并在你登录桌面时自动启动桌面猫。',
           fastPathNoteBefore: '已配置安装器会下载安装包，并在你选择的端口上安装服务。你也可以解压源码包后运行 ',
           fastPathNoteAfter: '。',
           installerDoesTitle: '安装器会做什么',
@@ -964,6 +964,10 @@ elif getent group input | awk -F: -v u="$USER" 'BEGIN{r=1} {n=split($4,a,","); f
 else
   echo "web2local cannot ask for a sudo password to add $USER to the input group." >&2
   echo "Run the configured installer in a terminal once, then sign out and back in if needed." >&2
+  exit 1
+fi
+if ! "\${PYTHON:-python3}" -c 'from PyQt6.QtWidgets import QApplication' >/dev/null 2>&1; then
+  echo "Typefreq Cat needs PyQt6. Run the configured installer in a desktop terminal to install it." >&2
   exit 1
 fi
 export TYPEFREQ_SKIP_APT="1"
