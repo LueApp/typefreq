@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Typefreq - typing analytics</title>
+<title>{{ product_name }} · Typing dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
@@ -259,7 +259,7 @@
 </head>
 <body>
 <header>
-  <h1>Typefreq</h1>
+  <h1>{{ product_name }}</h1>
   <span id="status-badge" class="badge">…</span>
   <span class="spacer"></span>
   <span id="db-path"></span>
@@ -295,12 +295,12 @@
   </section>
 
   <section class="panel full">
-    <h2>Recent typos</h2>
+    <h2>Spelling history</h2>
     <div id="typo-list" class="typos"><div class="empty">Loading…</div></div>
   </section>
 
   <section class="panel full">
-    <h2>Custom words (not flagged as typos)</h2>
+    <h2>Personal dictionary</h2>
     <div id="custom-list" class="chips"><div class="empty">Loading…</div></div>
     <div class="add-row">
       <input id="custom-input" type="text" placeholder="add a word (letters, optional internal hyphen/apostrophe)…" autocomplete="off">
@@ -310,7 +310,7 @@
   </section>
 
   <section class="panel full">
-    <h2>Input debug log</h2>
+    <h2>Input recorder</h2>
     <label class="toggle-row">
       <input id="input-debug-toggle" type="checkbox">
       <span>Record keyboard and mouse actions</span>

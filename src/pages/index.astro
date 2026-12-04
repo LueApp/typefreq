@@ -3,8 +3,8 @@ import '../styles/site.css';
 
 const downloadHref = '/downloads/typefreq-latest.tar';
 const repoHref = 'https://github.com/LueApp/typefreq';
-const defaultTitle = 'Typefreq - typing analytics';
-const defaultDescription = 'Open the public Typefreq web UI. It displays local typing analytics when the desktop service is installed, and shows setup guidance when it is not.';
+const defaultTitle = 'The Typist’s Cat · Typing dashboard';
+const defaultDescription = 'A typing cat for your Linux desktop. Watch it type along, see your most-used words, and get spelling suggestions as you write. Your typing history stays on your computer.';
 ---
 
 <!doctype html>
@@ -24,9 +24,9 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
   <body>
     <div class="app-shell">
       <header class="app-header">
-        <a class="brand" href="/" aria-label="Typefreq home" data-i18n-aria="brandHomeLabel">
-          <span class="brand-mark">t</span>
-          <span>Typefreq</span>
+        <a class="brand" href="/" aria-label="The Typist’s Cat home" data-i18n-aria="brandHomeLabel">
+          <span class="brand-mark" aria-hidden="true">t</span>
+          <span data-i18n="productName">The Typist’s Cat</span>
         </a>
         <span id="connection-badge" class="status-pill checking" data-i18n="statusChecking">checking local service</span>
         <label class="language-control" for="language-select">
@@ -96,14 +96,14 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
 
             <section class="panel wide">
               <div class="panel-head">
-                <h2 data-i18n="recentTypos">Recent typos</h2>
+                <h2 data-i18n="recentTypos">Spelling history</h2>
               </div>
               <div id="typo-list" class="typo-list"></div>
             </section>
 
             <section class="panel wide">
               <div class="panel-head">
-                <h2 data-i18n="customWords">Custom words</h2>
+                <h2 data-i18n="customWords">Personal dictionary</h2>
                 <span class="panel-caption" data-i18n="customWordsCaption">Words that should not be flagged as typos.</span>
               </div>
               <div id="custom-list" class="chips"></div>
@@ -132,8 +132,8 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
             <section class="panel wide">
               <div class="panel-head">
                 <div>
-                  <h2 data-i18n="inputDebugLog">Input debug log</h2>
-                  <span class="panel-caption" data-i18n="inputDebugCaption">Temporarily record keyboard and mouse actions for debugging typo detection.</span>
+                  <h2 data-i18n="inputDebugLog">Input recorder</h2>
+                  <span class="panel-caption" data-i18n="inputDebugCaption">Record recent keyboard and mouse actions to animate the cat, replay input, or troubleshoot spelling feedback.</span>
                 </div>
                 <label class="toggle-row">
                   <input id="input-debug-toggle" type="checkbox" />
@@ -154,9 +154,9 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
         <section id="setup-view" class="setup-view">
           <div class="setup-intro">
             <p id="intro-eyebrow" class="eyebrow" data-i18n="setupEyebrow">Local service not detected</p>
-            <h1 id="intro-title" data-i18n="setupTitle">Install Typefreq, then this page becomes your dashboard.</h1>
+            <h1 id="intro-title" data-i18n="setupTitle">Install The Typist’s Cat</h1>
             <p class="lead">
-              <span id="intro-lead-before" data-i18n="setupLeadBefore">This public page reads the desktop service running on your own Ubuntu machine at </span><code id="local-api-label">127.0.0.1:8788</code><span id="intro-lead-after" data-i18n="setupLeadAfter">. If the service is installed and running on the selected port, your data appears here automatically. If it is not installed yet, follow the steps below.</span>
+              <span id="intro-lead-before" data-i18n="setupLeadBefore">A typing cat for your Linux desktop. See your most-used words and get spelling suggestions as you write. This dashboard connects to your local service at </span><code id="local-api-label">127.0.0.1:8788</code><span id="intro-lead-after" data-i18n="setupLeadAfter">. Your typing history stays on this computer.</span>
             </p>
             <div id="setup-actions" class="button-row">
               <button id="setup-download-installer-btn" class="btn primary" type="button" data-i18n="downloadConfiguredInstaller">Download configured installer</button>
@@ -184,7 +184,7 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
                 <button id="w2l-check-btn" class="btn" type="button" data-i18n="w2lCheck">Check</button>
               </div>
               <div class="button-row">
-                <button id="w2l-install-btn" class="btn primary" type="button" data-i18n="w2lInstall">Install Typefreq</button>
+                <button id="w2l-install-btn" class="btn primary" type="button" data-i18n="w2lInstall">Install The Typist’s Cat</button>
                 <a id="w2l-get-link" class="btn" href="https://web2local-bridge.lue-app.com/" target="_blank" rel="noopener noreferrer" hidden data-i18n="w2lGet">Get web2local</a>
               </div>
               <p id="w2l-message" class="small-note"></p>
@@ -193,7 +193,7 @@ const defaultDescription = 'Open the public Typefreq web UI. It displays local t
 
             <article class="setup-card">
               <h2 data-i18n="fastPathTitle">Fast path on Ubuntu</h2>
-              <p data-i18n="fastPathBody">The installer sets up Typefreq and starts the desktop cat automatically when you sign in.</p>
+              <p data-i18n="fastPathBody">The installer starts the desktop cat automatically when you sign in.</p>
               <pre><code id="install-command">bash typefreq-install-8788.sh</code></pre>
               <p class="small-note"><span data-i18n="fastPathNoteBefore">The configured installer downloads the package and installs the service on your selected port. You can also extract the source package and run </span><code id="manual-install-command">./install.sh 8788</code><span data-i18n="fastPathNoteAfter">.</span></p>
             </article>
@@ -237,9 +237,10 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
         en: {
           htmlLang: 'en',
           locale: 'en-US',
-          metaTitle: 'Typefreq - typing analytics',
-          metaDescription: 'Open the public Typefreq web UI. It displays local typing analytics when the desktop service is installed, and shows setup guidance when it is not.',
-          brandHomeLabel: 'Typefreq home',
+          metaTitle: 'The Typist’s Cat · Typing dashboard',
+          metaDescription: 'A typing cat for your Linux desktop. Watch it type along, see your most-used words, and get spelling suggestions as you write. Your typing history stays on your computer.',
+          productName: 'The Typist’s Cat',
+          brandHomeLabel: 'The Typist’s Cat home',
           statusChecking: 'checking local service',
           languageLabel: 'Language',
           languageEnglish: 'English',
@@ -267,8 +268,8 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           periodYearCaption: 'This year',
           periodAllCaption: 'All time',
           hourlyActivity: 'Hourly activity',
-          recentTypos: 'Recent typos',
-          customWords: 'Custom words',
+          recentTypos: 'Spelling history',
+          customWords: 'Personal dictionary',
           customWordsCaption: 'Words that should not be flagged as typos.',
           serviceActions: 'Service actions',
           serviceActionsCaption: 'Restart the local service, or reinstall the current release on this port.',
@@ -283,8 +284,8 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           serviceReinstallApprove: 'Approve the reinstall in web2local.',
           serviceReinstallInstalling: 'Reinstall started through web2local. This can take a few minutes.',
           serviceReinstallFailed: 'Reinstall failed: {msg}',
-          inputDebugLog: 'Input debug log',
-          inputDebugCaption: 'Temporarily record keyboard and mouse actions for debugging typo detection.',
+          inputDebugLog: 'Input recorder',
+          inputDebugCaption: 'Record recent keyboard and mouse actions to animate the cat, replay input, or troubleshoot spelling feedback.',
           inputDebugRecord: 'Record',
           inputDebugPrivacy: 'Disabled by default. Do not enable while typing passwords or other sensitive text.',
           downloadJson: 'Download JSON',
@@ -299,11 +300,11 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           addWordPlaceholder: 'Add a word',
           add: 'Add',
           setupEyebrow: 'Local service not detected',
-          setupTitle: 'Install Typefreq, then this page becomes your dashboard.',
-          setupLeadBefore: 'This public page reads the desktop service running on your own Ubuntu machine at ',
-          setupLeadAfter: '. If the service is installed and running on the selected port, your data appears here automatically. If it is not installed yet, follow the steps below.',
+          setupTitle: 'Install The Typist’s Cat',
+          setupLeadBefore: 'A typing cat for your Linux desktop. See your most-used words and get spelling suggestions as you write. This dashboard connects to your local service at ',
+          setupLeadAfter: '. Your typing history stays on this computer.',
           setupConnectedEyebrow: 'Local service connected',
-          setupConnectedTitle: 'Your Typefreq dashboard is reading your local service.',
+          setupConnectedTitle: 'Your typing dashboard',
           setupConnectedLeadBefore: 'This public page is reading the desktop service running on your own Ubuntu machine at ',
           setupConnectedLeadAfter: '. Your typing data stays on this machine, and the dashboard below updates automatically.',
           w2lEyebrow: 'No terminal path',
@@ -312,7 +313,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           w2lBodyAfter: '? It can write and run a configured installer after you approve it. If first-time sudo setup is needed, use the terminal installer below.',
           w2lPortLabel: 'web2local port',
           w2lCheck: 'Check',
-          w2lInstall: 'Install Typefreq',
+          w2lInstall: 'Install The Typist’s Cat',
           w2lGet: 'Get web2local',
           w2lChecking: 'checking web2local',
           w2lAbsent: 'web2local not detected',
@@ -325,9 +326,9 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           w2lHintAbsent: 'Not detected on port {port}. Start web2local, or set its port above and check again.',
           w2lApprove: 'Approve writing and running the installer in web2local.',
           w2lInstallingMsg: 'Installer started through web2local. This can take a few minutes.',
-          w2lInstalled: 'Typefreq is running on {port}.',
+          w2lInstalled: 'The Typist’s Cat is running on {port}.',
           w2lDenied: 'Install was denied in web2local.',
-          w2lApprovalTimeout: 'Timed out waiting for web2local approval. Approve faster, or click Install Typefreq again.',
+          w2lApprovalTimeout: 'Timed out waiting for web2local approval. Approve faster, or click Install The Typist’s Cat again.',
           w2lOpaqueOrigin: 'Open this page over http(s) to use web2local. file:// pages cannot start local commands.',
           w2lNoBash: 'web2local could not find bash to run the installer.',
           w2lHashUnavailable: 'This browser cannot compute the installer hash in this context. Open the HTTPS site and try again.',
@@ -340,7 +341,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           viewSource: 'View source',
           installedRetry: 'I installed it, retry',
           fastPathTitle: 'Fast path on Ubuntu',
-          fastPathBody: 'The installer sets up Typefreq and starts the desktop cat automatically when you sign in.',
+          fastPathBody: 'The installer starts the desktop cat automatically when you sign in.',
           fastPathNoteBefore: 'The configured installer downloads the package and installs the service on your selected port. You can also extract the source package and run ',
           fastPathNoteAfter: '.',
           installerDoesTitle: 'What the installer does',
@@ -378,9 +379,10 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
         zh: {
           htmlLang: 'zh-CN',
           locale: 'zh-CN',
-          metaTitle: 'Typefreq - 打字统计',
-          metaDescription: '打开 Typefreq 公共网页界面。安装桌面服务后，它会显示本机打字统计；未安装时则显示安装指引。',
-          brandHomeLabel: 'Typefreq 首页',
+          metaTitle: '打字员的猫 · 打字仪表盘',
+          metaDescription: 'Linux 桌面上陪你打字的猫。查看常用词，在打字时获得拼写建议。打字记录保存在本机。',
+          productName: '打字员的猫',
+          brandHomeLabel: '打字员的猫首页',
           statusChecking: '正在检查本地服务',
           languageLabel: '语言',
           languageEnglish: 'English',
@@ -408,8 +410,8 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           periodYearCaption: '今年',
           periodAllCaption: '全部时间',
           hourlyActivity: '每小时活动',
-          recentTypos: '最近错词',
-          customWords: '自定义词',
+          recentTypos: '拼写记录',
+          customWords: '个人词典',
           customWordsCaption: '这些词不会被标记为错词。',
           serviceActions: '服务操作',
           serviceActionsCaption: '重启本地服务，或在当前端口重新安装当前版本。',
@@ -424,8 +426,8 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           serviceReinstallApprove: '请在 web2local 中确认重新安装。',
           serviceReinstallInstalling: '已通过 web2local 启动重新安装，可能需要几分钟。',
           serviceReinstallFailed: '重新安装失败：{msg}',
-          inputDebugLog: '输入调试日志',
-          inputDebugCaption: '临时记录键盘和鼠标动作，用来排查错词检测问题。',
+          inputDebugLog: '输入记录器',
+          inputDebugCaption: '临时记录键鼠操作，用于桌面猫互动、输入回放和拼写提示排查。',
           inputDebugRecord: '记录',
           inputDebugPrivacy: '默认关闭。输入密码或其他敏感文本时不要启用。',
           downloadJson: '下载 JSON',
@@ -440,11 +442,11 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           addWordPlaceholder: '添加一个词',
           add: '添加',
           setupEyebrow: '未检测到本地服务',
-          setupTitle: '安装 Typefreq 后，此页面会变成你的仪表盘。',
-          setupLeadBefore: '此公共页面会读取你自己的 Ubuntu 机器上运行的桌面服务：',
-          setupLeadAfter: '。如果服务已安装并在所选端口运行，你的数据会自动显示在这里。如果还未安装，请按下面步骤操作。',
+          setupTitle: '安装「打字员的猫」',
+          setupLeadBefore: '查看常用词，获取拼写建议，让桌面猫陪你一起敲键盘。此仪表盘会连接本机服务：',
+          setupLeadAfter: '。打字记录保存在本机。',
           setupConnectedEyebrow: '本地服务已连接',
-          setupConnectedTitle: '你的 Typefreq 仪表盘正在读取本地服务。',
+          setupConnectedTitle: '你的打字仪表盘',
           setupConnectedLeadBefore: '此公共页面正在读取你自己的 Ubuntu 机器上运行的桌面服务：',
           setupConnectedLeadAfter: '。打字数据会保留在本机，下面的仪表盘会自动更新。',
           w2lEyebrow: '无需终端的路径',
@@ -453,7 +455,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           w2lBodyAfter: ' 已在运行，此页面可以发送已配置的安装器，并在你确认后写入并运行。若首次安装需要 sudo 权限，请使用下方终端安装器。',
           w2lPortLabel: 'web2local 端口',
           w2lCheck: '检查',
-          w2lInstall: '安装 Typefreq',
+          w2lInstall: '安装「打字员的猫」',
           w2lGet: '获取 web2local',
           w2lChecking: '正在检查 web2local',
           w2lAbsent: '未检测到 web2local',
@@ -466,9 +468,9 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           w2lHintAbsent: '未在端口 {port} 检测到。请启动 web2local，或在上方填写端口后重新检查。',
           w2lApprove: '请在 web2local 中确认写入并运行安装器。',
           w2lInstallingMsg: '安装器已通过 web2local 启动，可能需要几分钟。',
-          w2lInstalled: 'Typefreq 已在 {port} 上运行。',
+          w2lInstalled: '打字员的猫已在 {port} 上运行。',
           w2lDenied: '已在 web2local 中拒绝安装。',
-          w2lApprovalTimeout: '等待 web2local 确认超时。请尽快确认，或再次点击安装 Typefreq。',
+          w2lApprovalTimeout: '等待 web2local 确认超时。请尽快确认，或再次点击安装「打字员的猫」。',
           w2lOpaqueOrigin: '请通过 http(s) 打开此页面才能使用 web2local；file:// 页面不能启动本地命令。',
           w2lNoBash: 'web2local 找不到 bash 来运行安装器。',
           w2lHashUnavailable: '当前浏览器环境无法计算安装器哈希。请打开 HTTPS 站点后重试。',
@@ -481,7 +483,7 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
           viewSource: '查看源码',
           installedRetry: '已安装，重试',
           fastPathTitle: 'Ubuntu 快速安装',
-          fastPathBody: '安装器会配置 Typefreq，并在你登录桌面时自动启动桌面猫。',
+          fastPathBody: '安装后，桌面猫会在你登录桌面时自动启动。',
           fastPathNoteBefore: '已配置安装器会下载安装包，并在你选择的端口上安装服务。你也可以解压源码包后运行 ',
           fastPathNoteAfter: '。',
           installerDoesTitle: '安装器会做什么',
@@ -942,14 +944,6 @@ journalctl --user -u typefreq -n 40 --no-pager</code></pre>
         const web2local = Boolean(options.web2local);
         const archiveUrl = new URL(els.downloadInstaller.dataset.downloadHref, window.location.href).toString();
         const publicOrigin = window.location.origin;
-        const allowedOrigins = [
-          publicOrigin,
-          'https://keyfreq.lue-app.com',
-          'http://localhost:4321',
-          'http://127.0.0.1:4321',
-          'http://localhost:4325',
-          'http://127.0.0.1:4325',
-        ].join(',');
         const web2localPrelude = web2local ? `
 # web2local runs commands without terminal stdin, so avoid sudo paths and fail
 # with a readable prerequisite message instead of prompting invisibly.
@@ -967,7 +961,7 @@ else
   exit 1
 fi
 if ! "\${PYTHON:-python3}" -c 'from PyQt6.QtWidgets import QApplication' >/dev/null 2>&1; then
-  echo "Typefreq Cat needs PyQt6. Run the configured installer in a desktop terminal to install it." >&2
+  echo "The desktop cat needs PyQt6. Run the configured installer in a desktop terminal to install it." >&2
   exit 1
 fi
 export TYPEFREQ_SKIP_APT="1"
@@ -977,7 +971,6 @@ set -euo pipefail
 
 TYPEFREQ_PORT="${port}"
 TYPEFREQ_PUBLIC_SITE="${publicOrigin}"
-TYPEFREQ_ALLOWED_ORIGINS="${allowedOrigins}"
 ARCHIVE_URL="${archiveUrl}"
 INSTALL_DIR="\${TYPEFREQ_INSTALL_DIR:-$HOME/.local/lib/typefreq}"
 WORK_DIR="$(mktemp -d)"
@@ -1001,7 +994,7 @@ if command -v curl >/dev/null 2>&1; then
 elif command -v wget >/dev/null 2>&1; then
   wget -qO "$WORK_DIR/typefreq-latest.tar" "$ARCHIVE_URL"
 else
-  echo "curl or wget is required to download Typefreq." >&2
+  echo "curl or wget is required to download The Typist’s Cat." >&2
   exit 1
 fi
 
@@ -1012,7 +1005,7 @@ mv "$WORK_DIR/typefreq" "$INSTALL_DIR.next"
 rm -rf "$INSTALL_DIR"
 mv "$INSTALL_DIR.next" "$INSTALL_DIR"
 cd "$INSTALL_DIR"
-TYPEFREQ_PORT="$TYPEFREQ_PORT" TYPEFREQ_PUBLIC_SITE="$TYPEFREQ_PUBLIC_SITE" TYPEFREQ_ALLOWED_ORIGINS="$TYPEFREQ_ALLOWED_ORIGINS" ./install.sh "$TYPEFREQ_PORT"
+TYPEFREQ_PORT="$TYPEFREQ_PORT" TYPEFREQ_PUBLIC_SITE="$TYPEFREQ_PUBLIC_SITE" ./install.sh "$TYPEFREQ_PORT"
 `;
       }
 

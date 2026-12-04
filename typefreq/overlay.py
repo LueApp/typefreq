@@ -28,6 +28,7 @@ import subprocess
 import time
 from threading import Event
 
+from . import DISPLAY_NAME
 from .config import (
     OVERLAY_ALPHA,
     OVERLAY_DURATION_MS,
@@ -398,7 +399,7 @@ class Overlay:
             body = f"{word} → {suggestion}"
             if notify:
                 subprocess.Popen(
-                    [notify, "--app-name=typefreq", "--expire-time=4000", "Typo?", body],
+                    [notify, f"--app-name={DISPLAY_NAME}", "--expire-time=4000", "Spelling suggestion", body],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 )
             else:

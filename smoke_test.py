@@ -13,7 +13,7 @@ tmpdir = Path(tempfile.mkdtemp(prefix="typefreq-test-"))
 os.environ["TYPEFREQ_DATA"] = str(tmpdir)
 os.environ["TYPEFREQ_DB"] = str(tmpdir / "test.db")
 
-from typefreq import db, filters  # noqa: E402
+from typefreq import DISPLAY_NAME, db, filters  # noqa: E402
 from typefreq.caret import CaretTracker  # noqa: E402
 from typefreq.ime import IMEMonitor  # noqa: E402
 from typefreq.input_recorder import InputRecorder  # noqa: E402
@@ -777,6 +777,11 @@ try:
           r.headers.get("Access-Control-Allow-Origin") == public_origin,
           repr(dict(r.headers)))
 
+    branded_origin = "https://typists-cat.lue-app.com"
+    r = client.get("/api/health", headers={"Origin": branded_origin})
+    check("renamed dashboard can reach the same local service",
+          r.headers.get("Access-Control-Allow-Origin") == branded_origin and r.get_json()["service"] == "typefreq")
+
     r = client.options(
         "/api/status",
         headers={
@@ -887,7 +892,7 @@ try:
           f"{len(lb['alltime']['top_words'])} rows")
 
     r = client.get("/")
-    check("GET / -> 200 (dashboard renders)", r.status_code == 200 and b"Typefreq" in r.data)
+    check("GET / -> 200 (dashboard renders)", r.status_code == 200 and DISPLAY_NAME.encode() in r.data)
     local_restart_visible = (
         b'id="service-restart-btn"' in r.data and b"Restart service" in r.data
     )

@@ -1,5 +1,5 @@
 [Unit]
-Description=Typefreq Cat desktop companion
+Description=The Typist’s Cat — desktop companion
 PartOf=graphical-session.target
 After=graphical-session-pre.target
 

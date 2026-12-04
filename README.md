@@ -1,6 +1,8 @@
-# Typefreq
+# The Typist’s Cat
 
-Typefreq is a Linux desktop typing analytics tool. It records word frequency, shows a dashboard, and can surface typo suggestions as lightweight desktop toasts.
+A typing cat for your Linux desktop. Watch it type along, see your most-used words, and get spelling suggestions as you write. Your typing history stays on your computer.
+
+The project was previously called Typefreq. Installation commands, services, and data paths still use `typefreq` so existing installs can upgrade in place.
 
 The public Cloudflare Pages site is the main web UI. When the local desktop service is running, the page reads `http://127.0.0.1:8788` from the user's browser by default and displays the user's local analytics. Users can change the local service port on the web page. When the service is not detected, the same page shows setup guidance.
 
@@ -22,7 +24,7 @@ The web2local installer downloads the source package, extracts app files to:
 ~/.local/lib/typefreq
 ```
 
-and runs `install.sh` with the selected local service port and CORS origins.
+and runs `install.sh` with the selected local service port and the page's origin.
 Because web2local commands do not have terminal stdin, this path does not try to
 request a sudo password. If Ubuntu packages or `input` group membership still
 need first-time setup, use the configured terminal installer below once.
@@ -62,7 +64,7 @@ On Ubuntu, the installer also attempts to install the common apt dependencies an
 
 ## Linux Requirements
 
-Typefreq needs access to `/dev/input/event*`, so your user must be in the `input` group. The installer handles this on Ubuntu when possible. It also installs or checks for:
+The typing service needs access to `/dev/input/event*`, so your user must be in the `input` group. The installer handles this on Ubuntu when possible. It also installs or checks for:
 
 ```bash
 sudo apt install python3-venv python3-dev python3-tk xdotool libnotify-bin python3-gi gir1.2-atspi-2.0
@@ -94,11 +96,10 @@ http://127.0.0.1:8788
 
 ### Desktop cat
 
-The installer starts **Typefreq Cat** in an active graphical session and enables it
+The installer starts **The Typist’s Cat** in an active graphical session and enables it
 for future desktop logins. You can reopen it from the applications menu. To turn
 off login startup, run `systemctl --user disable --now typefreq-cat-live.service`.
-The calico uses the
-recorded physical key to strike a US QWERTY keyboard. Left-side keys use the
+The cat uses the recorded physical key to strike a US QWERTY keyboard. Left-side keys use the
 left paw on screen, and right-side keys, Space, arrows, and the number pad use
 the right paw. A single key shows its name above the paw. When presses
 overlap, the full combination appears below the keyboard, including keys
@@ -110,7 +111,7 @@ click lights its left half gold, and a right click lights its right half
 green. The paw lands on the corresponding button. Holding both lights
 both halves. The cat also gestures in the scroll direction.
 For live animation, turn on
-recording under **Input debug log** in the dashboard. The cat rests while recording is off.
+recording under **Input recorder** in the dashboard. The cat rests while recording is off.
 The little monitor beside the keyboard displays the tracker's current word
 as you type and backspace. After a space or punctuation, the word stays
 readable for a moment and fades. As the next word starts, the previous one
@@ -124,7 +125,7 @@ Drag it to another spot or right-click it to see its status and close it.
 The keyboard and mouse animation was inspired by [Clack-Clack](https://github.com/Chingyim/Clack-Clack).
 
 To use personal artwork, place a square transparent PNG at
-`~/.local/share/typefreq-cat/skin.png` and reopen the cat. Typefreq honors
+`~/.local/share/typefreq-cat/skin.png` and reopen the cat. The viewer honors
 `XDG_DATA_HOME` when set. The four equal quadrants contain the open-eyed
 portrait, the matching blink portrait, one downward-pointing foreleg with
 a paw, and a curled tail, in reading order. The same skin works for live
@@ -139,7 +140,7 @@ Each personal skin can use an expression sheet in the same directory:
 `comic.expressions.png` for Comic or `skin.expressions.png` for Portrait.
 It contains six transparent heads in three columns.
 The top row is focused, surprised, and curious. The bottom row is side-eye,
-wink, and yawn. Typefreq aligns each drawing to the skin's existing head.
+wink, and yawn. The viewer aligns each drawing to the skin's existing head.
 Typing, shortcuts, and mouse input trigger reactions. During idle time the
 cat occasionally winks, glances to the side, and yawns. Use **Preview face**
 in the proportions editor to see each expression.
@@ -185,7 +186,7 @@ from the left shoulder, along the underside of the chin, to the right
 shoulder. Coordinates run from 0 to 1 across the trimmed portrait. An
 optional `outline` color suits inked art. Other sheets use a soft curved seam.
 
-From the Typefreq installation directory, you can also follow live input,
+From the application installation directory, you can also follow live input,
 replay the current in-memory buffer, or play an exported JSON file offline:
 
 ```bash
@@ -220,7 +221,7 @@ Common options:
 - `TYPEFREQ_DATA` and `TYPEFREQ_DB` choose where local analytics data is stored.
 - `TYPEFREQ_OVERLAY_POSITION` controls where typo toasts appear.
 
-For migration from the old `keyfreq` name, legacy `KEYFREQ_*` variables are still honored when the matching `TYPEFREQ_*` variable is not set. If `~/.local/share/keyfreq` already exists and the new data directory does not, Typefreq keeps using the existing data directory and database.
+For migration from the old `keyfreq` name, legacy `KEYFREQ_*` variables are still honored when the matching `TYPEFREQ_*` variable is not set. If `~/.local/share/keyfreq` already exists and the new data directory does not, the app keeps using the existing data directory and database.
 
 The default dashboard bind is `127.0.0.1`, so private typing data is not exposed to the network.
 
@@ -239,6 +240,7 @@ The public page talks to the local service from the user's browser. The service 
 Defaults include:
 
 - `https://typefreq.lue-app.com`
+- `https://typists-cat.lue-app.com` (planned public hostname)
 - `https://keyfreq.lue-app.com`
 - `http://localhost:4321`
 - `http://127.0.0.1:4321`
@@ -262,6 +264,11 @@ Cloudflare settings:
 - Node version: `20` or newer
 - Optional environment variable: `SITE_URL=https://typefreq.lue-app.com`
 
+When moving the custom domain to `typists-cat.lue-app.com`, set the Cloudflare
+build variable `SITE_URL=https://typists-cat.lue-app.com` and rebuild for the
+new canonical and social-sharing URLs. Keep the previous hostname accessible
+during the transition so existing users can reinstall the updated service.
+
 Local commands:
 
 ```bash
@@ -272,4 +279,4 @@ npm run preview
 npm run deploy
 ```
 
-`npm run build` generates `public/downloads/typefreq-latest.tar` before Astro builds the site, so the public page can serve the tool download directly. `npm run deploy` publishes the built site with Wrangler. The generated public site tries to connect to the user's local Typefreq service first; if that connection fails, it renders the setup guide.
+`npm run build` generates `public/downloads/typefreq-latest.tar` before Astro builds the site, so the public page can serve the tool download directly. `npm run deploy` publishes the built site with Wrangler. The generated public site tries to connect to the user's local typing service first; if that connection fails, it renders the setup guide.

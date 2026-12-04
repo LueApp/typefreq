@@ -24,7 +24,7 @@ from werkzeug.serving import make_server
 import time
 from collections import deque
 
-from . import __version__, db
+from . import DISPLAY_NAME, __version__, db
 from .caret import CaretTracker
 from .config import (
     DB_PATH,
@@ -261,7 +261,7 @@ def make_app(engine: Engine) -> Flask:
 
     @app.get("/")
     def index() -> str:
-        return render_template("index.html")
+        return render_template("index.html", product_name=DISPLAY_NAME)
 
     @app.get("/api/health")
     def api_health():

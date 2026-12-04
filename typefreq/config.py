@@ -55,9 +55,10 @@ HTTP_PORT = int(_env("PORT", "8788"))
 # Keep this restricted: any allowed origin can read the user's local typing
 # analytics while the service is running.
 PUBLIC_SITE_URL = str(_env("PUBLIC_SITE", "https://typefreq.lue-app.com")).rstrip("/")
+_HOSTED_DASHBOARDS = ("https://typefreq.lue-app.com", "https://typists-cat.lue-app.com")
 _DEFAULT_ALLOWED_ORIGINS = ",".join(
     [
-        PUBLIC_SITE_URL,
+        *(_HOSTED_DASHBOARDS if PUBLIC_SITE_URL in _HOSTED_DASHBOARDS else (PUBLIC_SITE_URL,)),
         "https://keyfreq.lue-app.com",
         "http://localhost:4321",
         "http://127.0.0.1:4321",

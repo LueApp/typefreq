@@ -1,5 +1,5 @@
 [Unit]
-Description=Typefreq - personal typing analytics
+Description=The Typist’s Cat — local typing service
 After=graphical-session.target
 PartOf=graphical-session.target
 

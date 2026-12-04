@@ -1,4 +1,4 @@
-"""A desktop cat that follows Typefreq or replays an input recorder export."""
+"""A desktop cat that follows live input or replays an input recorder export."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ import time
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
+from . import DISPLAY_NAME
 from .companion_activity import Gesture, WordUpdate, gestures
 
 
@@ -28,7 +29,7 @@ class RecorderClient:
             if response.status == 404:
                 raise FileNotFoundError(path)
             if response.status != 200:
-                raise OSError(f"Typefreq returned HTTP {response.status}")
+                raise OSError(f"The typing service returned HTTP {response.status}")
             return json.load(response)
         finally:
             conn.close()
@@ -79,14 +80,14 @@ def follow(client, deliver, stop):
             else:
                 delay = .045  # batch high-rate scroll bursts between long polls
         except (OSError, HTTPException, ValueError, KeyError, TypeError):
-            deliver("Waiting for Typefreq", [])
+            deliver("Waiting for the typing service", [])
             after, client.legacy, delay = None, False, 2.0
         stop.wait(delay)
 
 
 def replay_data(payload):
     if not isinstance(payload, dict) or not isinstance(payload.get("entries"), list):
-        raise ValueError("expected a Typefreq input recorder export with an entries list")
+        raise ValueError("expected an input recorder export with an entries list")
     events = gestures(payload["entries"], include_words=True, word_ends=True)
     first = next((i for i, g in enumerate(events) if g.kind not in ("reset", "release", "mouse_up", "word_end")
                   and not (isinstance(g, WordUpdate) and not g.text)), len(events))
@@ -128,7 +129,8 @@ def main(argv=None):
     except ImportError as exc:
         parser.exit(1, f"The desktop cat needs PyQt6 (Ubuntu: python3-pyqt6). {exc}\n")
     app = QApplication([sys.argv[0]])
-    app.setApplicationName("Typefreq Cat")
+    app.setApplicationName(DISPLAY_NAME)
+    app.setDesktopFileName("typefreq-cat")
     data_home = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
     skin_dir = data_home / "typefreq-cat"
     comic = skin_dir / "comic.png"

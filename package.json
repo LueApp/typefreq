@@ -1,9 +1,9 @@
 {
-  "name": "typefreq-site",
+  "name": "typists-cat-site",
   "type": "module",
   "version": "0.3.0",
   "private": true,
-  "description": "Cloudflare Pages site for Typefreq downloads and usage docs.",
+  "description": "The Typist’s Cat website, typing dashboard, and Linux installer.",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",

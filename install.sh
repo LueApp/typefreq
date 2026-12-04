@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap Typefreq: venv, deps, systemd unit, autostart.
+# Bootstrap The Typist’s Cat: venv, deps, systemd unit, autostart.
 # Idempotent - safe to re-run.
 
 set -euo pipefail
@@ -13,7 +13,8 @@ if [[ $# -gt 0 ]]; then
 fi
 TYPEFREQ_PORT="${TYPEFREQ_PORT:-${KEYFREQ_PORT:-8788}}"
 TYPEFREQ_PUBLIC_SITE="${TYPEFREQ_PUBLIC_SITE:-${KEYFREQ_PUBLIC_SITE:-https://typefreq.lue-app.com}}"
-TYPEFREQ_ALLOWED_ORIGINS="${TYPEFREQ_ALLOWED_ORIGINS:-${KEYFREQ_ALLOWED_ORIGINS:-$TYPEFREQ_PUBLIC_SITE,https://keyfreq.lue-app.com,http://localhost:4321,http://127.0.0.1:4321,http://localhost:4325,http://127.0.0.1:4325}}"
+# Leave the service's built-in dashboard origins in effect unless explicitly configured.
+TYPEFREQ_ALLOWED_ORIGINS="${TYPEFREQ_ALLOWED_ORIGINS:-${KEYFREQ_ALLOWED_ORIGINS:-}}"
 APT_PACKAGES=(
   python3-venv
   python3-dev
@@ -80,11 +81,11 @@ if id -nG | tr ' ' '\n' | grep -qx input; then
 elif getent group input | awk -F: -v u="$USER_NAME" 'BEGIN{r=1} {n=split($4,a,","); for(i=1;i<=n;i++) if (a[i]==u) r=0} END{exit r}'; then
   say "$USER_NAME is already listed in the input group"
 elif getent group input >/dev/null 2>&1; then
-  say "Adding $USER_NAME to the input group so Typefreq can read keyboard events"
+  say "Adding $USER_NAME to the input group so the typing service can read keyboard events"
   run_as_root usermod -aG input "$USER_NAME"
   say "Keyboard permission added. The service wrapper will use it immediately."
 else
-  die "The 'input' group does not exist on this system. Typefreq currently targets Ubuntu-style input permissions."
+  die "The 'input' group does not exist on this system. The installer currently targets Ubuntu-style input permissions."
 fi
 
 # 2. Ensure pip, venv, Python dev headers (for evdev build), and tkinter (for the overlay).
@@ -144,8 +145,11 @@ mkdir -p "$DESKTOP_DIR"
 cat > "$DESKTOP_DIR/typefreq-cat.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Typefreq Cat
-Comment=A desktop cat that follows your recorded typing and mouse activity
+Name=The Typist’s Cat
+Name[zh_CN]=打字员的猫
+GenericName=Desktop typing companion
+Keywords=Typefreq;typing;cat;
+Comment=A desktop cat that types and clicks along with you
 Path=$DIR
 Exec=systemctl --user start typefreq-cat-live.service
 Icon=input-keyboard
@@ -154,7 +158,8 @@ Terminal=false
 Actions=ReplayRecent;
 
 [Desktop Action ReplayRecent]
-Name=Replay recent activity
+Name=Replay recent input
+Name[zh_CN]=回放最近输入
 Exec=env ./venv/bin/python -m typefreq.companion --port $TYPEFREQ_PORT --recent
 EOF
 
@@ -169,6 +174,7 @@ sed \
   -e "s|__TYPEFREQ_PORT__|$(sed_replacement "$TYPEFREQ_PORT")|g" \
   -e "s|__TYPEFREQ_PUBLIC_SITE__|$(sed_replacement "$TYPEFREQ_PUBLIC_SITE")|g" \
   -e "s|__TYPEFREQ_ALLOWED_ORIGINS__|$(sed_replacement "$TYPEFREQ_ALLOWED_ORIGINS")|g" \
+  -e '/^Environment=TYPEFREQ_ALLOWED_ORIGINS=$/d' \
   "$DIR/systemd/typefreq.service" > "$UNIT_FILE"
 
 say "Installing the desktop cat login service"
@@ -185,28 +191,28 @@ say "Enabling autostart"
 systemctl --user enable typefreq.service typefreq-cat-live.service >/dev/null
 
 if systemctl --user is-active --quiet graphical-session.target; then
-  say "Starting Typefreq Cat in the current desktop session"
+  say "Starting the desktop cat in the current desktop session"
   systemctl --user restart typefreq-cat-live.service
 else
-  say "Typefreq Cat will start at the next desktop login."
+  say "The desktop cat will start at the next desktop login."
 fi
 
 if [[ "$WILL_START" -eq 1 ]]; then
-  say "Starting Typefreq"
+  say "Starting the typing service"
   systemctl --user restart typefreq.service
   sleep 1
   if systemctl --user is-active --quiet typefreq.service; then
-    say "Typefreq is running."
-    say "Open the public dashboard: https://typefreq.lue-app.com"
+    say "The typing service is running."
+    say "Open the public dashboard: $TYPEFREQ_PUBLIC_SITE"
     say "Local fallback dashboard: http://127.0.0.1:$TYPEFREQ_PORT"
     say "Logs:  journalctl --user -u typefreq -f"
   else
-    warn "Typefreq did not start. Inspect with:"
+    warn "The typing service did not start. Inspect with:"
     warn "    journalctl --user -u typefreq -n 50 --no-pager"
   fi
 else
   say "Installed and enabled, NOT started."
   say "After your next login, the service will start automatically."
-  say "Then open: https://typefreq.lue-app.com"
+  say "Then open: $TYPEFREQ_PUBLIC_SITE"
   say "Configured local service port: $TYPEFREQ_PORT"
 fi

@@ -9,6 +9,7 @@ from PyQt6.QtCore import QSettings, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QApplication, QDialog, QMenu, QWidget
 
+from . import DISPLAY_NAME
 from .companion_art import CatPose, HEIGHT, KEYBOARD_WIDTH, WIDTH, draw_cat
 from .companion_editor import ProportionsEditor
 from .companion_skin import BODY_RANGE, BUNDLED_COMIC, COMIC_PRESET, HEAD_ASPECT_RANGE, HEAD_RANGE, SPACING_RANGE, CatSkin
@@ -26,7 +27,7 @@ class CatWindow(QWidget):
         super().__init__(flags=flags)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setWindowTitle("Typefreq Cat")
+        self.setWindowTitle(DISPLAY_NAME)
         self.show_word_screen = QSettings("Typefreq", "Cat").value("showWordScreen", COMIC_PRESET["show_word_screen"], type=bool)
         self.setFixedSize(WIDTH, HEIGHT)
         self.recording, self.speed = recording, speed
@@ -111,7 +112,7 @@ class CatWindow(QWidget):
         self.pose = CatPose(time.monotonic())
         self.pending.clear()
         if self.recording is None:
-            self.set_status("Connecting to Typefreq")
+            self.set_status("Connecting to the typing service")
         elif self.recording:
             start, first = time.monotonic() + .25, self.recording[0].ts
             for g in self.recording:
