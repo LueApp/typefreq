@@ -53,8 +53,8 @@ cd typefreq
 Or clone the repo:
 
 ```bash
-git clone https://github.com/LueApp/typefreq.git
-cd typefreq
+git clone https://github.com/LueApp/typists-cat.git
+cd typists-cat
 ./install.sh
 ```
 
