@@ -12,7 +12,7 @@ if [[ $# -gt 0 ]]; then
   TYPEFREQ_PORT="$1"
 fi
 TYPEFREQ_PORT="${TYPEFREQ_PORT:-${KEYFREQ_PORT:-8788}}"
-TYPEFREQ_PUBLIC_SITE="${TYPEFREQ_PUBLIC_SITE:-${KEYFREQ_PUBLIC_SITE:-https://typefreq.lue-app.com}}"
+TYPEFREQ_PUBLIC_SITE="${TYPEFREQ_PUBLIC_SITE:-${KEYFREQ_PUBLIC_SITE:-https://typists-cat.lue-app.com}}"
 # Leave the service's built-in dashboard origins in effect unless explicitly configured.
 TYPEFREQ_ALLOWED_ORIGINS="${TYPEFREQ_ALLOWED_ORIGINS:-${KEYFREQ_ALLOWED_ORIGINS:-}}"
 APT_PACKAGES=(

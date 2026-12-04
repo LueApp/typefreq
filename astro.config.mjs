@@ -3,7 +3,7 @@ import { defineConfig, sessionDrivers } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
-  site: process.env.SITE_URL ?? 'https://typefreq.lue-app.com',
+  site: process.env.SITE_URL ?? 'https://typists-cat.lue-app.com',
   output: 'static',
   session: {
     driver: sessionDrivers.lruCache(),

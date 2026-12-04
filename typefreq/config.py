@@ -54,8 +54,8 @@ HTTP_PORT = int(_env("PORT", "8788"))
 # Public web UI allowed to read this local service from the user's browser.
 # Keep this restricted: any allowed origin can read the user's local typing
 # analytics while the service is running.
-PUBLIC_SITE_URL = str(_env("PUBLIC_SITE", "https://typefreq.lue-app.com")).rstrip("/")
-_HOSTED_DASHBOARDS = ("https://typefreq.lue-app.com", "https://typists-cat.lue-app.com")
+_HOSTED_DASHBOARDS = ("https://typists-cat.lue-app.com", "https://typefreq.lue-app.com")
+PUBLIC_SITE_URL = str(_env("PUBLIC_SITE", _HOSTED_DASHBOARDS[0])).rstrip("/")
 _DEFAULT_ALLOWED_ORIGINS = ",".join(
     [
         *(_HOSTED_DASHBOARDS if PUBLIC_SITE_URL in _HOSTED_DASHBOARDS else (PUBLIC_SITE_URL,)),

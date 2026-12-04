@@ -77,7 +77,7 @@ sudo apt install python3-venv python3-dev python3-tk xdotool libnotify-bin pytho
 After installation, open:
 
 ```text
-https://typefreq.lue-app.com
+https://typists-cat.lue-app.com
 ```
 
 From the dashboard you can:
@@ -239,8 +239,8 @@ The public page talks to the local service from the user's browser. The service 
 
 Defaults include:
 
-- `https://typefreq.lue-app.com`
-- `https://typists-cat.lue-app.com` (planned public hostname)
+- `https://typists-cat.lue-app.com`
+- `https://typefreq.lue-app.com` (previous dashboard origin)
 - `https://keyfreq.lue-app.com`
 - `http://localhost:4321`
 - `http://127.0.0.1:4321`
@@ -259,15 +259,13 @@ This repo also contains an Astro site configured for Cloudflare Workers Assets.
 Cloudflare settings:
 
 - Worker name: `typefreq`
-- Production domain: `typefreq.lue-app.com`
-- Optional migration alias: `keyfreq.lue-app.com`
+- Production domain: `typists-cat.lue-app.com`
 - Node version: `20` or newer
-- Optional environment variable: `SITE_URL=https://typefreq.lue-app.com`
+- Optional build override for a self-hosted site: `SITE_URL=https://your-domain.example`
 
-When moving the custom domain to `typists-cat.lue-app.com`, set the Cloudflare
-build variable `SITE_URL=https://typists-cat.lue-app.com` and rebuild for the
-new canonical and social-sharing URLs. Keep the previous hostname accessible
-during the transition so existing users can reinstall the updated service.
+If an older desktop service rejects the new dashboard origin, run the configured
+installer from `https://typists-cat.lue-app.com` to refresh its settings. Existing
+typing history and personal cat artwork use the same local storage paths.
 
 Local commands:
 

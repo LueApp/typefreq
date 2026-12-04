@@ -5,7 +5,7 @@
 	"main": "@astrojs/cloudflare/entrypoints/server",
 	"routes": [
 		{
-			"pattern": "typefreq.lue-app.com",
+			"pattern": "typists-cat.lue-app.com",
 			"custom_domain": true
 		}
 	],
